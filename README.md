@@ -89,12 +89,17 @@ The compiled installer will be generated at:
 
 ---
 
-## Author & Copyright
+## License & Commercial Inquiries
 
-**Developer & Proprietary Owner:**  
+**Author & Exclusive Proprietary Owner:**  
 Islom Sadriddinov Farhod O'g'li
 
 Copyright (c) 2026 Islom Sadriddinov Farhod O'g'li. All rights reserved.
+
+All source code, designs, and binaries are proprietary. Unauthorized corporate use, rebranding, resale, or commercial distribution is strictly prohibited.
+
+For commercial licensing, enterprise integration, or acquisition inquiries, contact via Telegram:  
+**Telegram:** [@itsislomm](https://t.me/itsislomm)
 
 ---
 
