@@ -1,0 +1,20 @@
+## Build and Output Folders
+bin/
+obj/
+build/
+release/
+*.zip
+*.log
+src/GlanceInstaller/payload.zip
+
+## Visual Studio & IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Temporary & System
+.system_generated/
+.agents/

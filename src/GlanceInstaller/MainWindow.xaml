@@ -1,0 +1,338 @@
+<Window x:Class="GlanceInstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Glance Browser Setup"
+        Width="700" Height="520"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        FontFamily="{StaticResource InterFont}">
+
+    <Window.Resources>
+        <!-- Apple Dark Button Base -->
+        <Style x:Key="AppleBtnBase" TargetType="Button">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="Foreground" Value="#EEEEF2"/>
+            <Setter Property="Background" Value="#141418"/>
+            <Setter Property="BorderBrush" Value="#2C2C38"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#22222C"/>
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#3E3E50"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Apple Primary Pure White Button -->
+        <Style x:Key="ApplePrimaryBtn" TargetType="Button" BasedOn="{StaticResource AppleBtnBase}">
+            <Setter Property="Foreground" Value="#000000"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.25" Color="White"/>
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#E4E4E7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.3"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Apple Custom CheckBox (Pure Monochrome) -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E0E0EA"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="CheckBorder" Width="18" Height="18"
+                                    Background="#121216" BorderBrush="#30303E"
+                                    BorderThickness="1.2" CornerRadius="4"
+                                    VerticalAlignment="Center" Margin="0,0,10,0">
+                                <Path x:Name="CheckMark" Data="M 3 8 L 7 12 L 14 4"
+                                      Stroke="#000000" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" Visibility="Collapsed"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckBorder" Property="Background" Value="#FFFFFF"/>
+                                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="#FFFFFF"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="#888898"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Main Container -->
+    <Border Background="#09090C" BorderBrush="#22222E" BorderThickness="1" CornerRadius="18" Margin="10">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.8" Color="Black"/>
+        </Border.Effect>
+
+        <Grid ClipToBounds="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="46"/> <!-- TitleBar -->
+                <RowDefinition Height="*"/>  <!-- Wizard Body -->
+                <RowDefinition Height="64"/> <!-- Footer -->
+            </Grid.RowDefinitions>
+
+            <!-- Background Radial Glow -->
+            <Ellipse Grid.RowSpan="3" Width="450" Height="450" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#0DFFFFFF" Offset="0"/>
+                        <GradientStop Color="#00000000" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Background Monogram G -->
+            <TextBlock x:Name="BackgroundMonogram" Grid.RowSpan="3" Text="G"
+                       FontSize="260" FontWeight="Bold"
+                       Foreground="#101014"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Margin="0,-15,0,0" IsHitTestVisible="False"
+                       RenderTransformOrigin="0.5,0.5">
+                <TextBlock.RenderTransform>
+                    <ScaleTransform ScaleX="1.0" ScaleY="1.0"/>
+                </TextBlock.RenderTransform>
+            </TextBlock>
+
+            <!-- ════════════════════════════════════════════════════ -->
+            <!-- Row 0: Custom Apple TitleBar                        -->
+            <!-- ════════════════════════════════════════════════════ -->
+            <Grid Grid.Row="0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Background="Transparent">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                    <Border Width="24" Height="24" Background="#141418" BorderBrush="#2A2A38" BorderThickness="1" CornerRadius="6" Margin="0,0,10,0">
+                        <TextBlock Text="G" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                    </Border>
+                    <TextBlock Text="Glance Browser Setup" FontSize="13" FontWeight="SemiBold" Foreground="#D1D1DB" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Close Window Button -->
+                <Button x:Name="CloseBtn" Content="✕" Width="32" Height="32"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                        Background="Transparent" BorderThickness="0" Foreground="#888898"
+                        FontSize="11" Cursor="Hand" Click="CloseBtn_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="BtnBg" Background="Transparent" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="BtnBg" Property="Background" Value="#28EF4444"/>
+                                    <Setter Property="Foreground" Value="#EF4444"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+
+            <!-- ════════════════════════════════════════════════════ -->
+            <!-- Row 1: Wizard Pages Container                       -->
+            <!-- ════════════════════════════════════════════════════ -->
+            <Grid Grid.Row="1" Margin="24,0,24,0">
+
+                <!-- ─────────────────────────────────────────────── -->
+                <!-- Step 1: License Agreement                       -->
+                <!-- ─────────────────────────────────────────────── -->
+                <Grid x:Name="Step1_License" Visibility="Visible">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="License Agreement" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="Please review the license terms before proceeding with the installation." FontSize="12.5" Foreground="#8E8E9F" Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <!-- EULA Text Card -->
+                    <Border Grid.Row="1" Background="#0E0E14" BorderBrush="#20202C" BorderThickness="1" CornerRadius="10" Padding="14">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock x:Name="EulaText" TextWrapping="Wrap" FontSize="12" LineHeight="19" FontFamily="{StaticResource InterFont}" Foreground="#B5B5C6"/>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Checkbox -->
+                    <CheckBox x:Name="LicenseAcceptCheck" Grid.Row="2" Margin="4,14,0,0"
+                              Content="I accept the terms in the License Agreement"
+                              Checked="LicenseAcceptCheck_Changed" Unchecked="LicenseAcceptCheck_Changed"/>
+                </Grid>
+
+                <!-- ─────────────────────────────────────────────── -->
+                <!-- Step 2: Location & Options                      -->
+                <!-- ─────────────────────────────────────────────── -->
+                <Grid x:Name="Step2_Options" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" Margin="10,0,10,0">
+                        <TextBlock Text="Installation Options" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="Select the destination folder and shortcut preferences for Glance." FontSize="12.5" Foreground="#8E8E9F" Margin="0,4,0,20"/>
+
+                        <!-- Destination Folder -->
+                        <TextBlock Text="Destination Directory" FontSize="12" FontWeight="SemiBold" Foreground="#A5A5B8" Margin="0,0,0,8"/>
+                        <Grid Margin="0,0,0,24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="#111118" BorderBrush="#2A2A38" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                                <TextBox x:Name="InstallPathText" Background="Transparent" BorderThickness="0"
+                                         Foreground="#EEEEF5" FontSize="13" VerticalAlignment="Center"
+                                         IsReadOnly="True"/>
+                            </Border>
+
+                            <Button x:Name="BrowseBtn" Grid.Column="1" Content="Browse..."
+                                    Style="{StaticResource AppleBtnBase}" Margin="10,0,0,0"
+                                    Click="BrowseBtn_Click"/>
+                        </Grid>
+
+                        <!-- Options Checklist -->
+                        <Border Background="#0E0E14" BorderBrush="#20202C" BorderThickness="1" CornerRadius="10" Padding="16,14">
+                            <StackPanel>
+                                <CheckBox x:Name="CreateDesktopShortcutCheck" Content="Create Desktop shortcut" IsChecked="True" Margin="0,0,0,12"/>
+                                <CheckBox x:Name="CreateStartMenuShortcutCheck" Content="Create Start Menu shortcut" IsChecked="True" Margin="0,0,0,12"/>
+                                <CheckBox x:Name="RegisterUninstallCheck" Content="Register in Windows Programs &amp; Features" IsChecked="True"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ─────────────────────────────────────────────── -->
+                <!-- Step 3: Animated Installation Progress          -->
+                <!-- ─────────────────────────────────────────────── -->
+                <Grid x:Name="Step3_Installing" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="480">
+                        <!-- Pulsating Logo Emblem -->
+                        <Border Width="64" Height="64" Background="#141418" BorderBrush="#383848" BorderThickness="1.5" CornerRadius="18" HorizontalAlignment="Center" Margin="0,0,0,20">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="0" Color="White" Opacity="0.2"/>
+                            </Border.Effect>
+                            <TextBlock Text="G" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                        </Border>
+
+                        <TextBlock Text="Installing Glance Browser..." FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                        <TextBlock x:Name="InstallStatusText" Text="Extracting application files..." FontSize="13" Foreground="#8E8E9F" HorizontalAlignment="Center" Margin="0,0,0,24"/>
+
+                        <!-- Apple Progress Bar -->
+                        <Border Height="8" Background="#14141E" BorderBrush="#262638" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                            <Border x:Name="ProgressBarFill" Width="0" HorizontalAlignment="Left" CornerRadius="4">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#B4B4C4" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ─────────────────────────────────────────────── -->
+                <!-- Step 4: Completion Screen                       -->
+                <!-- ─────────────────────────────────────────────── -->
+                <Grid x:Name="Step4_Completed" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="480">
+                        <!-- Success Checkmark -->
+                        <Border Width="64" Height="64" Background="#141418" BorderBrush="#444455" BorderThickness="1.5" CornerRadius="32" HorizontalAlignment="Center" Margin="0,0,0,20">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="24" ShadowDepth="0" Color="White" Opacity="0.25"/>
+                            </Border.Effect>
+                            <Path Data="M 18 32 L 28 42 L 46 22" Stroke="#FFFFFF" StrokeThickness="3.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock Text="Glance is Ready!" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Glance Browser has been installed successfully on your system." FontSize="13" Foreground="#8E8E9F" HorizontalAlignment="Center" Margin="0,0,0,24"/>
+
+                        <CheckBox x:Name="LaunchOnFinishCheck" Content="Launch Glance Browser now" IsChecked="True" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    </StackPanel>
+                </Grid>
+
+            </Grid>
+
+            <!-- ════════════════════════════════════════════════════ -->
+            <!-- Row 2: Footer Navigation Actions                    -->
+            <!-- ════════════════════════════════════════════════════ -->
+            <Border Grid.Row="2" Background="#0B0B0E" BorderBrush="#1C1C24" BorderThickness="0,1,0,0" Padding="24,0">
+                <Grid VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <TextBlock Text="Glance v1.0.0" FontSize="11.5" Foreground="#555566" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <!-- Step 1 Controls -->
+                        <Button x:Name="Step1NextBtn" Content="Continue" Style="{StaticResource ApplePrimaryBtn}"
+                                IsEnabled="False" Width="120" Click="Step1NextBtn_Click"/>
+
+                        <!-- Step 2 Controls -->
+                        <Button x:Name="Step2BackBtn" Content="Back" Style="{StaticResource AppleBtnBase}"
+                                Width="90" Margin="0,0,10,0" Visibility="Collapsed" Click="Step2BackBtn_Click"/>
+                        <Button x:Name="Step2InstallBtn" Content="Install" Style="{StaticResource ApplePrimaryBtn}"
+                                Width="120" Visibility="Collapsed" Click="Step2InstallBtn_Click"/>
+
+                        <!-- Step 4 Controls -->
+                        <Button x:Name="Step4FinishBtn" Content="Finish" Style="{StaticResource ApplePrimaryBtn}"
+                                Width="120" Visibility="Collapsed" Click="Step4FinishBtn_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+        </Grid>
+    </Border>
+</Window>
