@@ -18,3 +18,5 @@ src/GlanceInstaller/payload.zip
 ## Temporary & System
 .system_generated/
 .agents/
+publish_github_release.ps1
+
