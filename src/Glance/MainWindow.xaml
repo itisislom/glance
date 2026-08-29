@@ -10,6 +10,7 @@
         WindowStyle="None"
         ResizeMode="CanResize"
         Background="Black"
+        Icon="Resources/icon.png"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
