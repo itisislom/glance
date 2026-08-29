@@ -14,7 +14,18 @@ namespace Glance.Services;
 /// </summary>
 public class ExtensionService
 {
-    private static readonly HttpClient HttpClient = new();
+    private static readonly HttpClient HttpClient = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = true,
+        MaxAutomaticRedirections = 10,
+        ConnectTimeout = TimeSpan.FromSeconds(20)
+    })
+    {
+        DefaultRequestHeaders =
+        {
+            { "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" }
+        }
+    };
 
     public static string ExtensionsBaseDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glance", "Extensions");
@@ -257,7 +268,7 @@ public class ExtensionService
             return null;
         }
 
-        string downloadUrl = $"https://clients2.google.com/service/update2/crx?response=redirect&prodversion=120.0&acceptformat=crx2,crx3&x=id%3D{extensionId}%26uc";
+        string downloadUrl = $"https://clients2.google.com/service/update2/crx?response=redirect&prodversion=130.0&acceptformat=crx2,crx3&x=id%3D{extensionId}%26uc";
         string tempCrx = Path.Combine(Path.GetTempPath(), $"{extensionId}.crx");
 
         try
@@ -270,6 +281,10 @@ public class ExtensionService
             }
 
             byte[] crxData = await response.Content.ReadAsByteArrayAsync();
+            if (crxData.Length == 0)
+            {
+                throw new InvalidDataException("Downloaded CRX package is empty.");
+            }
             await File.WriteAllBytesAsync(tempCrx, crxData);
 
             return await InstallFromCrxAsync(tempCrx);
