@@ -1077,6 +1077,37 @@
                 </StackPanel>
             </Border>
 
+            <!-- Delete Extension Confirmation Modal -->
+            <Border x:Name="DeleteExtensionModal" Background="#141418" BorderBrush="#2A2A38" BorderThickness="1" CornerRadius="16" MaxWidth="440" Margin="16" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="28,24" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="150">
+                <Border.RenderTransform>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Width="42" Height="42" Background="#2C1618" BorderBrush="#4A2024" BorderThickness="1" CornerRadius="10" Margin="0,0,14,0">
+                            <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                                  Fill="#EF4444" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Remove Extension?" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource InterFont}" Foreground="#FFFFFF"/>
+                            <TextBlock x:Name="TxtDeleteExtSubtitle" Text="from Glance Browser" FontSize="12" FontFamily="{StaticResource InterFont}" Foreground="#888898" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Background="#101016" BorderBrush="#22222E" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtDeleteExtName" Text="Extension Name" FontSize="13.5" FontWeight="SemiBold" FontFamily="{StaticResource InterFont}" Foreground="#EEEEF6"/>
+                            <TextBlock Text="This will remove the extension and all its associated local data." FontSize="11.5" FontFamily="{StaticResource InterFont}" Foreground="#777788" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="16"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnDeleteExtCancel" Content="Cancel" Click="DeleteExtCancel_Click" Style="{StaticResource ModalBtn}" Margin="0,0,10,0" MinWidth="90" Padding="14,8"/>
+                        <Button x:Name="BtnDeleteExtProceed" Content="Remove" Click="DeleteExtProceed_Click" Style="{StaticResource ModalBtnPrimary}" Background="#DC2626" Foreground="#FFFFFF" MinWidth="100" Padding="16,8"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Add / Edit Shortcut Modal -->
             <Border x:Name="AddShortcutModal" Background="#141416" BorderBrush="#28282E" BorderThickness="1" CornerRadius="16" MaxWidth="450" Margin="16" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="32,28" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="110">
                 <Border.RenderTransform>

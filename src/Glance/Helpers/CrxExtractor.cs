@@ -65,7 +65,7 @@ public static class CrxExtractor
             description = ResolveLocalizedMessage(extensionDirectory, description) ?? "";
         }
 
-        // Popup path resolution (Manifest V3 "action" vs Manifest V2 "browser_action")
+        // Popup path resolution (Manifest V3 "action" vs Manifest V2 "browser_action" vs "page_action")
         string popupPath = string.Empty;
         if (root.TryGetProperty("action", out var actionProp) && actionProp.TryGetProperty("default_popup", out var v3Popup))
         {
@@ -74,6 +74,18 @@ public static class CrxExtractor
         else if (root.TryGetProperty("browser_action", out var bActionProp) && bActionProp.TryGetProperty("default_popup", out var v2Popup))
         {
             popupPath = v2Popup.GetString() ?? string.Empty;
+        }
+        else if (root.TryGetProperty("page_action", out var pActionProp) && pActionProp.TryGetProperty("default_popup", out var pagePopup))
+        {
+            popupPath = pagePopup.GetString() ?? string.Empty;
+        }
+        else if (File.Exists(Path.Combine(extensionDirectory, "popup.html")))
+        {
+            popupPath = "popup.html";
+        }
+        else if (File.Exists(Path.Combine(extensionDirectory, "index.html")))
+        {
+            popupPath = "index.html";
         }
 
         // Options page resolution
