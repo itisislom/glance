@@ -154,6 +154,50 @@ public partial class MainWindow : Window
 
             webView.CoreWebView2.DownloadStarting += CoreWebView2_DownloadStarting;
 
+            // Bridge Chrome Web Store in-page "Add to Chrome" buttons directly to Glance native installer
+            string webstoreBridgeScript = @"
+            (function() {
+                if (!window.location.hostname.includes('chromewebstore.google.com') && 
+                    !window.location.hostname.includes('chrome.google.com')) return;
+
+                document.addEventListener('click', function(e) {
+                    const btn = e.target.closest('button, [role=""button""]');
+                    if (!btn) return;
+                    const text = (btn.innerText || btn.textContent || '').trim().toLowerCase();
+                    if (text.includes('add to chrome') || text.includes('установить') || text.includes('добавить в chrome')) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.chrome.webview.postMessage(JSON.stringify({
+                            type: 'GLANCE_WEBSTORE_INSTALL',
+                            url: window.location.href,
+                            title: document.title
+                        }));
+                    }
+                }, true);
+            })();";
+
+            await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(webstoreBridgeScript);
+
+            webView.CoreWebView2.WebMessageReceived += (s, args) =>
+            {
+                try
+                {
+                    string json = args.TryGetWebMessageAsString();
+                    if (string.IsNullOrEmpty(json)) return;
+
+                    using var doc = System.Text.Json.JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("type", out var typeProp) && 
+                        typeProp.GetString() == "GLANCE_WEBSTORE_INSTALL")
+                    {
+                        Dispatcher.Invoke(() =>
+                        {
+                            InstallWebStoreBarBtn_Click(this, new RoutedEventArgs());
+                        });
+                    }
+                }
+                catch { }
+            };
+
             // Subscribe to events after initialization
             webView.CoreWebView2.DocumentTitleChanged += (s, _) =>
             {

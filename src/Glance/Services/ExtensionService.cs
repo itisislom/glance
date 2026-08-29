@@ -157,12 +157,8 @@ public class ExtensionService
             if (preview == null) return null;
 
             string targetDir = Path.Combine(ExtensionsBaseDirectory, preview.Id);
-            if (Directory.Exists(targetDir))
-            {
-                Directory.Delete(targetDir, true);
-            }
-
-            Directory.Move(tempFolder, targetDir);
+            CopyDirectory(tempFolder, targetDir);
+            try { Directory.Delete(tempFolder, true); } catch { }
 
             var nativeExt = await _profile.AddBrowserExtensionAsync(targetDir);
             if (nativeExt != null)
