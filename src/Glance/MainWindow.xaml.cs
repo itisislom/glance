@@ -3417,24 +3417,45 @@ public partial class MainWindow : Window
         }
     }
 
+    private ExtensionModel? _currentActivePopupExt;
+
     private async void PinnedExtensionBtn_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is ExtensionModel ext)
         {
-            if (ExtensionActionPopupHost.IsOpen && ExtensionActionPopupHost.PlacementTarget == btn)
+            if (ExtensionActionCard.Visibility == Visibility.Visible && _currentActivePopupExt?.Id == ext.Id)
             {
-                ExtensionActionPopupHost.IsOpen = false;
+                CloseExtActionPopup();
                 return;
+            }
+
+            _currentActivePopupExt = ext;
+            ExtPopupHeaderTitle.Text = ext.Name;
+
+            if (!string.IsNullOrEmpty(ext.IconPath) && File.Exists(ext.IconPath))
+            {
+                try
+                {
+                    ExtPopupHeaderIcon.Source = new BitmapImage(new Uri(ext.IconPath));
+                    ExtPopupHeaderIcon.Visibility = Visibility.Visible;
+                }
+                catch
+                {
+                    ExtPopupHeaderIcon.Visibility = Visibility.Collapsed;
+                }
+            }
+            else
+            {
+                ExtPopupHeaderIcon.Visibility = Visibility.Collapsed;
             }
 
             if (!string.IsNullOrEmpty(ext.PopupPath))
             {
-                ExtensionActionPopupHost.PlacementTarget = btn;
                 await EnsureExtensionPopupWebViewAsync();
 
                 string popupUrl = $"chrome-extension://{ext.Id}/{ext.PopupPath.TrimStart('/')}";
                 ExtensionPopupWebView.CoreWebView2?.Navigate(popupUrl);
-                ExtensionActionPopupHost.IsOpen = true;
+                OpenExtActionPopup();
             }
             else if (!string.IsNullOrEmpty(ext.OptionsPath))
             {
@@ -3445,6 +3466,42 @@ public partial class MainWindow : Window
                 ShowToast($"Extension '{ext.Name}' is active.");
             }
         }
+    }
+
+    private void OpenExtActionPopup()
+    {
+        ExtensionActionCard.Visibility = Visibility.Visible;
+        var fadeAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200));
+        var slideAnim = new DoubleAnimation(-10, 0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        ExtensionActionCard.BeginAnimation(OpacityProperty, fadeAnim);
+        ExtCardTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
+    }
+
+    private void CloseExtActionPopup_Click(object sender, RoutedEventArgs e)
+    {
+        CloseExtActionPopup();
+    }
+
+    private void CloseExtActionPopup()
+    {
+        _currentActivePopupExt = null;
+        var fadeAnim = new DoubleAnimation(ExtensionActionCard.Opacity, 0, TimeSpan.FromMilliseconds(150));
+        var slideAnim = new DoubleAnimation(ExtCardTranslate.Y, -10, TimeSpan.FromMilliseconds(150))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+        };
+        fadeAnim.Completed += (_, _) =>
+        {
+            if (_currentActivePopupExt == null)
+            {
+                ExtensionActionCard.Visibility = Visibility.Collapsed;
+            }
+        };
+        ExtensionActionCard.BeginAnimation(OpacityProperty, fadeAnim);
+        ExtCardTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
     }
 
     private async Task EnsureExtensionPopupWebViewAsync()

@@ -27,8 +27,16 @@ public class ExtensionService
         }
     };
 
-    public static string ExtensionsBaseDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glance", "Extensions");
+    public static string ExtensionsBaseDirectory
+    {
+        get
+        {
+            string profileDir = ProfileService.GetProfileDirectory(ProfileService.GetActiveProfileId());
+            string extDir = Path.Combine(profileDir, "Extensions");
+            Directory.CreateDirectory(extDir);
+            return extDir;
+        }
+    }
 
     private CoreWebView2Profile? _profile;
     private readonly Dictionary<string, CoreWebView2BrowserExtension> _nativeExtensions = new();
@@ -41,7 +49,7 @@ public class ExtensionService
     public async Task InitializeAsync(CoreWebView2Profile profile)
     {
         _profile = profile;
-        Directory.CreateDirectory(ExtensionsBaseDirectory);
+        string baseDir = ExtensionsBaseDirectory;
 
         Extensions.Clear();
         PinnedExtensions.Clear();
@@ -51,7 +59,7 @@ public class ExtensionService
         var savedDirs = LocalStorageService.GetInstalledExtensionDirs();
 
         // Also check any directories in ExtensionsBaseDirectory
-        foreach (var dir in Directory.GetDirectories(ExtensionsBaseDirectory))
+        foreach (var dir in Directory.GetDirectories(baseDir))
         {
             savedDirs.Add(dir);
         }
@@ -90,40 +98,42 @@ public class ExtensionService
             System.Diagnostics.Debug.WriteLine($"[ExtensionService] GetBrowserExtensionsAsync error: {ex.Message}");
         }
 
-        // Parse metadata for user-installed extensions (exclude internal Edge components)
-        foreach (var kvp in _nativeExtensions)
+        // Scan all folders in baseDir and savedDirs to construct models
+        var validDirs = savedDirs.Where(d => Directory.Exists(d) && File.Exists(Path.Combine(d, "manifest.json"))).ToList();
+
+        foreach (var dir in validDirs)
         {
-            var native = kvp.Value;
-            if (IsInternalSystemExtension(native))
+            try
             {
-                continue;
+                var model = await CrxExtractor.ParseFromDirectoryAsync(dir);
+                if (model == null) continue;
+
+                // Match with native extension
+                var matchingNative = _nativeExtensions.Values.FirstOrDefault(n =>
+                    string.Equals(n.Name, model.Name, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(n.Id, model.Id, StringComparison.OrdinalIgnoreCase));
+
+                if (matchingNative != null)
+                {
+                    model.Id = matchingNative.Id;
+                    model.IsEnabled = matchingNative.IsEnabled;
+                }
+
+                model.IsPinned = pinnedIds.Contains(model.Id);
+                model.InstallDirectory = dir;
+
+                if (!Extensions.Any(e => e.Id == model.Id))
+                {
+                    Extensions.Add(model);
+                    if (model.IsPinned && model.IsEnabled)
+                    {
+                        PinnedExtensions.Add(model);
+                    }
+                }
             }
-
-            string expectedDir = Path.Combine(ExtensionsBaseDirectory, native.Id);
-            var model = await CrxExtractor.ParseFromDirectoryAsync(expectedDir) ??
-                        await CrxExtractor.ParseFromDirectoryAsync(native.Id);
-
-            // Only display user-installed extensions (that have a valid directory in Glance extensions or savedDirs)
-            if (model == null && !savedDirs.Any(d => d.Contains(native.Id, StringComparison.OrdinalIgnoreCase)))
+            catch (Exception ex)
             {
-                continue;
-            }
-
-            model ??= new ExtensionModel
-            {
-                Id = native.Id,
-                Name = native.Name,
-                IsEnabled = native.IsEnabled,
-                InstallDirectory = expectedDir
-            };
-
-            model.IsEnabled = native.IsEnabled;
-            model.IsPinned = pinnedIds.Contains(model.Id);
-
-            Extensions.Add(model);
-            if (model.IsPinned && model.IsEnabled)
-            {
-                PinnedExtensions.Add(model);
+                System.Diagnostics.Debug.WriteLine($"[ExtensionService] Error parsing {dir}: {ex.Message}");
             }
         }
 
