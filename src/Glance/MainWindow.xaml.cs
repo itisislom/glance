@@ -115,7 +115,10 @@ public partial class MainWindow : Window
             return _sharedEnvironment;
 
         var settings = SettingsService.Load();
-        var options = new CoreWebView2EnvironmentOptions();
+        var options = new CoreWebView2EnvironmentOptions
+        {
+            AreBrowserExtensionsEnabled = true
+        };
 
         if (settings.DpiBypassEnabled)
         {
@@ -3447,11 +3450,15 @@ public partial class MainWindow : Window
             {
                 ShowToast($"Added '{installedModel.Name}' to Glance!");
             }
+            else
+            {
+                ShowToast("Failed to install extension.");
+            }
         }
         catch (Exception ex)
         {
             HideModal(ExtensionInstallModal);
-            MessageBox.Show($"Installation failed: {ex.Message}", "Glance Extensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowToast($"Installation failed: {ex.Message}");
         }
         finally
         {
