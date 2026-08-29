@@ -3275,45 +3275,38 @@ public partial class MainWindow : Window
             Grid.SetColumn(pinBtn, 2);
             grid.Children.Add(pinBtn);
 
-            // Toggle Switch
-            var toggleCheck = new CheckBox
+            // Apple iOS Style Toggle Switch
+            var toggleSwitch = CreateAppleToggleSwitch(ext.IsEnabled, async (isEnabled) =>
             {
-                IsChecked = ext.IsEnabled,
-                Cursor = Cursors.Hand,
-                Margin = new Thickness(4, 0, 4, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = ext.IsEnabled ? "Disable extension" : "Enable extension"
-            };
-            toggleCheck.Click += async (s, e) =>
-            {
-                await _extensionService.ToggleExtensionAsync(ext.Id, toggleCheck.IsChecked == true);
+                await _extensionService.ToggleExtensionAsync(ext.Id, isEnabled);
                 PopulateExtensionsFlyoutList();
-            };
-            Grid.SetColumn(toggleCheck, 3);
-            grid.Children.Add(toggleCheck);
+            });
+            Grid.SetColumn(toggleSwitch, 3);
+            grid.Children.Add(toggleSwitch);
 
             // Remove Button
             var removeBtn = new Button
             {
-                Content = "✕",
-                FontSize = 10,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#666677")),
-                Width = 22,
-                Height = 22,
+                Content = new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse("M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"),
+                    Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#666677")),
+                    Width = 11,
+                    Height = 11,
+                    Stretch = Stretch.Uniform
+                },
+                Width = 26,
+                Height = 26,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
                 ToolTip = "Remove extension",
                 Margin = new Thickness(2, 0, 0, 0)
             };
-            removeBtn.Click += async (s, e) =>
+            removeBtn.Click += (s, e) =>
             {
-                var confirm = MessageBox.Show($"Are you sure you want to remove '{ext.Name}'?", "Remove Extension", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (confirm == MessageBoxResult.Yes)
-                {
-                    await _extensionService.RemoveExtensionAsync(ext.Id);
-                    PopulateExtensionsFlyoutList();
-                }
+                ExtensionsPopup.IsOpen = false;
+                ShowDeleteExtensionModal(ext);
             };
             Grid.SetColumn(removeBtn, 4);
             grid.Children.Add(removeBtn);
@@ -3323,25 +3316,134 @@ public partial class MainWindow : Window
         }
     }
 
+    private FrameworkElement CreateAppleToggleSwitch(bool isChecked, Func<bool, Task> onToggled)
+    {
+        var track = new Border
+        {
+            Width = 36,
+            Height = 20,
+            CornerRadius = new CornerRadius(10),
+            Background = isChecked ? new SolidColorBrush(Color.FromRgb(16, 185, 129)) : new SolidColorBrush(Color.FromRgb(38, 38, 50)),
+            Cursor = Cursors.Hand,
+            Margin = new Thickness(4, 0, 4, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true
+        };
+
+        var thumbTransform = new TranslateTransform(isChecked ? 18 : 2, 2);
+        var thumb = new Border
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadius(8),
+            Background = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            RenderTransform = thumbTransform
+        };
+
+        var thumbShadow = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 3,
+            ShadowDepth = 1,
+            Opacity = 0.35,
+            Color = Colors.Black
+        };
+        thumb.Effect = thumbShadow;
+
+        track.Child = thumb;
+
+        bool currentChecked = isChecked;
+        bool isBusy = false;
+
+        track.MouseLeftButtonDown += async (s, e) =>
+        {
+            e.Handled = true;
+            if (isBusy) return;
+            isBusy = true;
+
+            currentChecked = !currentChecked;
+
+            var anim = new DoubleAnimation
+            {
+                To = currentChecked ? 18 : 2,
+                Duration = TimeSpan.FromMilliseconds(160),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+            thumbTransform.BeginAnimation(TranslateTransform.XProperty, anim);
+
+            track.Background = new SolidColorBrush(currentChecked ? Color.FromRgb(16, 185, 129) : Color.FromRgb(38, 38, 50));
+
+            try
+            {
+                await onToggled(currentChecked);
+            }
+            finally
+            {
+                isBusy = false;
+            }
+        };
+
+        return track;
+    }
+
+    private string? _pendingDeleteExtensionId;
+
+    private void ShowDeleteExtensionModal(ExtensionModel ext)
+    {
+        _pendingDeleteExtensionId = ext.Id;
+        TxtDeleteExtName.Text = ext.Name;
+        TxtDeleteExtSubtitle.Text = $"v{ext.Version} • ID: {ext.Id[..Math.Min(12, ext.Id.Length)]}…";
+        ShowModal(DeleteExtensionModal);
+    }
+
+    private void DeleteExtCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingDeleteExtensionId = null;
+        HideModal(DeleteExtensionModal);
+    }
+
+    private async void DeleteExtProceed_Click(object sender, RoutedEventArgs e)
+    {
+        string? id = _pendingDeleteExtensionId;
+        _pendingDeleteExtensionId = null;
+        HideModal(DeleteExtensionModal);
+
+        if (!string.IsNullOrEmpty(id))
+        {
+            await _extensionService.RemoveExtensionAsync(id);
+            PopulateExtensionsFlyoutList();
+            ShowToast("Extension removed.");
+        }
+    }
+
     private async void PinnedExtensionBtn_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is ExtensionModel ext)
         {
-            if (!ext.HasPopup)
+            if (ExtensionActionPopupHost.IsOpen && ExtensionActionPopupHost.PlacementTarget == btn)
             {
-                if (!string.IsNullOrEmpty(ext.OptionsPath))
-                {
-                    AddNewTab($"chrome-extension://{ext.Id}/{ext.OptionsPath.TrimStart('/')}");
-                }
+                ExtensionActionPopupHost.IsOpen = false;
                 return;
             }
 
-            ExtensionActionPopupHost.PlacementTarget = btn;
-            await EnsureExtensionPopupWebViewAsync();
+            if (!string.IsNullOrEmpty(ext.PopupPath))
+            {
+                ExtensionActionPopupHost.PlacementTarget = btn;
+                await EnsureExtensionPopupWebViewAsync();
 
-            string popupUrl = $"chrome-extension://{ext.Id}/{ext.PopupPath.TrimStart('/')}";
-            ExtensionPopupWebView.CoreWebView2?.Navigate(popupUrl);
-            ExtensionActionPopupHost.IsOpen = true;
+                string popupUrl = $"chrome-extension://{ext.Id}/{ext.PopupPath.TrimStart('/')}";
+                ExtensionPopupWebView.CoreWebView2?.Navigate(popupUrl);
+                ExtensionActionPopupHost.IsOpen = true;
+            }
+            else if (!string.IsNullOrEmpty(ext.OptionsPath))
+            {
+                AddNewTab($"chrome-extension://{ext.Id}/{ext.OptionsPath.TrimStart('/')}");
+            }
+            else
+            {
+                ShowToast($"Extension '{ext.Name}' is active.");
+            }
         }
     }
 

@@ -169,6 +169,13 @@ public class ExtensionService
             var model = await CrxExtractor.ParseFromDirectoryAsync(targetDir);
             if (model != null)
             {
+                if (nativeExt != null)
+                {
+                    model.Id = nativeExt.Id;
+                    model.IsEnabled = nativeExt.IsEnabled;
+                }
+                model.IsPinned = true;
+
                 // Remove existing if any
                 var existing = Extensions.FirstOrDefault(e => e.Id == model.Id);
                 if (existing != null)
@@ -178,6 +185,14 @@ public class ExtensionService
                 }
 
                 Extensions.Add(model);
+                if (model.IsEnabled)
+                {
+                    PinnedExtensions.Add(model);
+                }
+
+                var pinnedIds = Extensions.Where(e => e.IsPinned).Select(e => e.Id);
+                LocalStorageService.SavePinnedExtensionIds(pinnedIds);
+
                 SaveCurrentDirectories();
                 ExtensionsChanged?.Invoke(this, EventArgs.Empty);
                 return model;
@@ -230,7 +245,10 @@ public class ExtensionService
             if (nativeExt != null)
             {
                 _nativeExtensions[nativeExt.Id] = nativeExt;
+                model.Id = nativeExt.Id;
+                model.IsEnabled = nativeExt.IsEnabled;
             }
+            model.IsPinned = true;
 
             var existing = Extensions.FirstOrDefault(e => e.Id == model.Id);
             if (existing != null)
@@ -240,6 +258,14 @@ public class ExtensionService
             }
 
             Extensions.Add(model);
+            if (model.IsEnabled)
+            {
+                PinnedExtensions.Add(model);
+            }
+
+            var pinnedIds = Extensions.Where(e => e.IsPinned).Select(e => e.Id);
+            LocalStorageService.SavePinnedExtensionIds(pinnedIds);
+
             SaveCurrentDirectories();
             ExtensionsChanged?.Invoke(this, EventArgs.Empty);
             return model;
