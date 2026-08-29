@@ -185,7 +185,8 @@ public class ExtensionService
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to install extension: {ex.Message}", "Extension Installation", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine($"[ExtensionService] InstallFromCrxAsync error: {ex}");
+            throw;
         }
         finally
         {
@@ -208,8 +209,7 @@ public class ExtensionService
         var model = await CrxExtractor.ParseFromDirectoryAsync(folderPath);
         if (model == null)
         {
-            MessageBox.Show("Selected folder does not contain a valid manifest.json file.", "Invalid Extension", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return null;
+            throw new InvalidOperationException("Selected folder does not contain a valid manifest.json file.");
         }
 
         try
@@ -246,10 +246,9 @@ public class ExtensionService
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to load unpacked extension: {ex.Message}", "Extension Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine($"[ExtensionService] InstallFromFolderAsync error: {ex}");
+            throw;
         }
-
-        return null;
     }
 
     /// <summary>
@@ -260,8 +259,7 @@ public class ExtensionService
         string? extensionId = ExtractWebStoreExtensionId(url);
         if (string.IsNullOrEmpty(extensionId))
         {
-            MessageBox.Show("Could not extract a valid Chrome Web Store extension ID from the provided URL.", "Web Store Installation", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return null;
+            throw new InvalidOperationException("Could not extract a valid Chrome Web Store extension ID from the provided URL.");
         }
 
         string downloadUrl = $"https://clients2.google.com/service/update2/crx?response=redirect&prodversion=130.0&acceptformat=crx2,crx3&x=id%3D{extensionId}%26uc";
@@ -272,8 +270,7 @@ public class ExtensionService
             var response = await HttpClient.GetAsync(downloadUrl);
             if (!response.IsSuccessStatusCode)
             {
-                MessageBox.Show($"Chrome Web Store returned HTTP {(int)response.StatusCode}: {response.ReasonPhrase}", "Download Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return null;
+                throw new HttpRequestException($"Chrome Web Store returned HTTP {(int)response.StatusCode}: {response.ReasonPhrase}");
             }
 
             byte[] crxData = await response.Content.ReadAsByteArrayAsync();
@@ -287,7 +284,8 @@ public class ExtensionService
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to download extension from Chrome Web Store: {ex.Message}", "Network Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Diagnostics.Debug.WriteLine($"[ExtensionService] InstallFromWebStoreUrlAsync error: {ex}");
+            throw;
         }
         finally
         {
@@ -296,8 +294,6 @@ public class ExtensionService
                 try { File.Delete(tempCrx); } catch { }
             }
         }
-
-        return null;
     }
 
     public async Task ToggleExtensionAsync(string extensionId, bool isEnabled)
