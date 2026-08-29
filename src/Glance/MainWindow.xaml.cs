@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private BrowserTab? _activeTab;
     private readonly Dictionary<Guid, WebView2> _webViews = [];
     private bool _isUrlHidden = false;
+    private readonly ExtensionService _extensionService = new();
+    private bool _extensionsInitialized = false;
 
     public enum PaneSide { Left, Right }
 
@@ -142,6 +144,14 @@ public partial class MainWindow : Window
             webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
             webView.CoreWebView2.Settings.IsSwipeNavigationEnabled = true;
             webView.CoreWebView2.Settings.IsPinchZoomEnabled = true;
+
+            if (!_extensionsInitialized)
+            {
+                _extensionsInitialized = true;
+                _ = InitializeExtensionsAsync(webView.CoreWebView2.Profile);
+            }
+
+            webView.CoreWebView2.DownloadStarting += CoreWebView2_DownloadStarting;
 
             // Subscribe to events after initialization
             webView.CoreWebView2.DocumentTitleChanged += (s, _) =>
@@ -3036,5 +3046,273 @@ public partial class MainWindow : Window
     {
         _isDraggingSplitter = false;
         SplitterBar.ReleaseMouseCapture();
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // Browser Extensions Management & UI Handlers
+    // ═══════════════════════════════════════════════════════════
+
+    private async Task InitializeExtensionsAsync(CoreWebView2Profile profile)
+    {
+        try
+        {
+            await _extensionService.InitializeAsync(profile);
+            PinnedExtensionsBar.ItemsSource = _extensionService.PinnedExtensions;
+            _extensionService.ExtensionsChanged += (_, _) => Dispatcher.Invoke(PopulateExtensionsFlyoutList);
+            PopulateExtensionsFlyoutList();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[InitializeExtensionsAsync] Error: {ex.Message}");
+        }
+    }
+
+    private void CoreWebView2_DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
+    {
+        string uri = e.DownloadOperation.Uri;
+        string resultFilePath = e.ResultFilePath;
+
+        if (uri.EndsWith(".crx", StringComparison.OrdinalIgnoreCase) || 
+            resultFilePath.EndsWith(".crx", StringComparison.OrdinalIgnoreCase) ||
+            uri.Contains("service/update2/crx"))
+        {
+            Dispatcher.Invoke(async () =>
+            {
+                var res = MessageBox.Show("Do you want to install this browser extension in Glance?", "Install Extension", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (res == MessageBoxResult.Yes)
+                {
+                    e.DownloadOperation.StateChanged += async (s, _) =>
+                    {
+                        if (e.DownloadOperation.State == CoreWebView2DownloadState.Completed)
+                        {
+                            await _extensionService.InstallFromCrxAsync(e.ResultFilePath);
+                        }
+                    };
+                }
+            });
+        }
+    }
+
+    private void PopulateExtensionsFlyoutList()
+    {
+        ExtensionsListPanel.Children.Clear();
+        var extensions = _extensionService.Extensions;
+
+        NoExtensionsText.Visibility = extensions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (var ext in extensions)
+        {
+            var itemBorder = new Border
+            {
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#181820")),
+                BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#262634")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Icon
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Info
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Pin
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Toggle
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Remove
+
+            // Icon
+            var iconContainer = new Border
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(6),
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#22222E")),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            if (!string.IsNullOrEmpty(ext.IconPath) && File.Exists(ext.IconPath))
+            {
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(ext.IconPath, UriKind.Absolute);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    iconContainer.Child = new Image { Source = bmp, Stretch = Stretch.Uniform, Margin = new Thickness(2) };
+                }
+                catch
+                {
+                    iconContainer.Child = new TextBlock { Text = ext.Name.Length > 0 ? ext.Name[0].ToString() : "E", FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                }
+            }
+            else
+            {
+                iconContainer.Child = new TextBlock { Text = ext.Name.Length > 0 ? ext.Name[0].ToString() : "E", FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            }
+            Grid.SetColumn(iconContainer, 0);
+            grid.Children.Add(iconContainer);
+
+            // Info
+            var infoStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            infoStack.Children.Add(new TextBlock
+            {
+                Text = ext.Name,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EEEEF4")),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 130
+            });
+            infoStack.Children.Add(new TextBlock
+            {
+                Text = $"v{ext.Version}",
+                FontSize = 10.5,
+                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#777786")),
+                Margin = new Thickness(0, 1, 0, 0)
+            });
+            Grid.SetColumn(infoStack, 1);
+            grid.Children.Add(infoStack);
+
+            // Pin Button
+            var pinBtn = new Button
+            {
+                Width = 26,
+                Height = 26,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                ToolTip = ext.IsPinned ? "Unpin from toolbar" : "Pin to toolbar",
+                Margin = new Thickness(4, 0, 2, 0)
+            };
+            var pinPath = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M16 12V4H17V2H7V4H8V12L6 14V16H11V22H13V16H18V14L16 12Z"),
+                Fill = ext.IsPinned ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#555566")),
+                Width = 11,
+                Height = 11,
+                Stretch = Stretch.Uniform
+            };
+            pinBtn.Content = pinPath;
+            pinBtn.Click += (s, e) =>
+            {
+                _extensionService.TogglePinExtension(ext.Id);
+                PopulateExtensionsFlyoutList();
+            };
+            Grid.SetColumn(pinBtn, 2);
+            grid.Children.Add(pinBtn);
+
+            // Toggle Switch
+            var toggleCheck = new CheckBox
+            {
+                IsChecked = ext.IsEnabled,
+                Cursor = Cursors.Hand,
+                Margin = new Thickness(4, 0, 4, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = ext.IsEnabled ? "Disable extension" : "Enable extension"
+            };
+            toggleCheck.Click += async (s, e) =>
+            {
+                await _extensionService.ToggleExtensionAsync(ext.Id, toggleCheck.IsChecked == true);
+                PopulateExtensionsFlyoutList();
+            };
+            Grid.SetColumn(toggleCheck, 3);
+            grid.Children.Add(toggleCheck);
+
+            // Remove Button
+            var removeBtn = new Button
+            {
+                Content = "✕",
+                FontSize = 10,
+                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#666677")),
+                Width = 22,
+                Height = 22,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                ToolTip = "Remove extension",
+                Margin = new Thickness(2, 0, 0, 0)
+            };
+            removeBtn.Click += async (s, e) =>
+            {
+                var confirm = MessageBox.Show($"Are you sure you want to remove '{ext.Name}'?", "Remove Extension", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (confirm == MessageBoxResult.Yes)
+                {
+                    await _extensionService.RemoveExtensionAsync(ext.Id);
+                    PopulateExtensionsFlyoutList();
+                }
+            };
+            Grid.SetColumn(removeBtn, 4);
+            grid.Children.Add(removeBtn);
+
+            itemBorder.Child = grid;
+            ExtensionsListPanel.Children.Add(itemBorder);
+        }
+    }
+
+    private async void PinnedExtensionBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is ExtensionModel ext)
+        {
+            if (!ext.HasPopup)
+            {
+                if (!string.IsNullOrEmpty(ext.OptionsPath))
+                {
+                    AddNewTab($"chrome-extension://{ext.Id}/{ext.OptionsPath.TrimStart('/')}");
+                }
+                return;
+            }
+
+            ExtensionActionPopupHost.PlacementTarget = btn;
+            await EnsureExtensionPopupWebViewAsync();
+
+            string popupUrl = $"chrome-extension://{ext.Id}/{ext.PopupPath.TrimStart('/')}";
+            ExtensionPopupWebView.CoreWebView2?.Navigate(popupUrl);
+            ExtensionActionPopupHost.IsOpen = true;
+        }
+    }
+
+    private async Task EnsureExtensionPopupWebViewAsync()
+    {
+        if (ExtensionPopupWebView.CoreWebView2 == null)
+        {
+            var env = await GetSharedEnvironmentAsync();
+            await ExtensionPopupWebView.EnsureCoreWebView2Async(env);
+            if (ExtensionPopupWebView.CoreWebView2 != null)
+            {
+                ExtensionPopupWebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            }
+        }
+    }
+
+    private async void InstallExtensionFileBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ExtensionsPopup.IsOpen = false;
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select Chrome Extension (.crx, .zip, or manifest.json)",
+            Filter = "Chrome Extensions (*.crx;*.zip;manifest.json)|*.crx;*.zip;manifest.json|All files (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            string path = dialog.FileName;
+            if (path.EndsWith("manifest.json", StringComparison.OrdinalIgnoreCase))
+            {
+                string folder = Path.GetDirectoryName(path)!;
+                await _extensionService.InstallFromFolderAsync(folder);
+            }
+            else
+            {
+                await _extensionService.InstallFromCrxAsync(path);
+            }
+        }
+    }
+
+    private void OpenWebStoreBtn_Click(object sender, RoutedEventArgs e)
+    {
+        ExtensionsPopup.IsOpen = false;
+        AddNewTab("https://chromewebstore.google.com");
     }
 }
