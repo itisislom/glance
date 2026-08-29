@@ -264,4 +264,33 @@ public static class LocalStorageService
     {
         Remove(HistoryKey);
     }
+
+    // ═══════════════════════════════════════════════════════════
+    // Extensions Configuration
+    // ═══════════════════════════════════════════════════════════
+
+    private const string PinnedExtensionsKey = "glance_pinned_extensions_v1";
+    private const string InstalledExtensionsKey = "glance_installed_extensions_v1";
+
+    public static HashSet<string> GetPinnedExtensionIds()
+    {
+        var list = Get<List<string>>(PinnedExtensionsKey);
+        return list != null ? new HashSet<string>(list) : [];
+    }
+
+    public static void SavePinnedExtensionIds(IEnumerable<string> ids)
+    {
+        Set(PinnedExtensionsKey, ids.ToList());
+    }
+
+    public static HashSet<string> GetInstalledExtensionDirs()
+    {
+        var list = Get<List<string>>(InstalledExtensionsKey);
+        return list != null ? new HashSet<string>(list) : [];
+    }
+
+    public static void SaveInstalledExtensionDirs(IEnumerable<string> dirs)
+    {
+        Set(InstalledExtensionsKey, dirs.ToList());
+    }
 }

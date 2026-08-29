@@ -540,8 +540,168 @@
                 </Grid>
             </Border>
 
-            <!-- Menu -->
+            <!-- Menu & Extensions -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+                
+                <!-- Pinned Extensions Bar -->
+                <ItemsControl x:Name="PinnedExtensionsBar" Margin="0,0,2,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Width="32" Height="30" Margin="1,0"
+                                    Cursor="Hand" ToolTip="{Binding Name}"
+                                    Tag="{Binding}"
+                                    Click="PinnedExtensionBtn_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="BtnBg" Background="Transparent" CornerRadius="6">
+                                            <Grid Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Image Source="{Binding IconPath}" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <!-- Fallback letter if icon not found -->
+                                                <TextBlock Text="{Binding Name[0]}"
+                                                           FontSize="12" FontWeight="Bold"
+                                                           Foreground="#E0E0EA"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Visibility="{Binding IconPath, Converter={x:Null}}"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="BtnBg" Property="Background" Value="#1CFFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Extensions Manager Button -->
+                <ToggleButton x:Name="ExtensionsBtn" Width="34" Height="30" Margin="0,0,2,0" Cursor="Hand" ToolTip="Extensions">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="Bg" Background="Transparent" CornerRadius="6">
+                                <Path Data="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5s-1.12-2.5-2.5-2.5z"
+                                      Fill="#777777" Width="14" Height="14" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="#15FFFFFF"/>
+                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="#25FFFFFF"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+
+                <!-- Extensions Popup Menu -->
+                <Popup x:Name="ExtensionsPopup"
+                       IsOpen="{Binding IsChecked, ElementName=ExtensionsBtn, Mode=TwoWay}"
+                       StaysOpen="False"
+                       PlacementTarget="{Binding ElementName=ExtensionsBtn}"
+                       Placement="Bottom"
+                       HorizontalOffset="-260"
+                       AllowsTransparency="True"
+                       PopupAnimation="Fade">
+                    <Border Background="#141418" BorderBrush="#2A2A34" BorderThickness="1" CornerRadius="14" Padding="14" Width="320">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.6" Color="Black"/>
+                        </Border.Effect>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/> <!-- Header -->
+                                <RowDefinition Height="*"/>    <!-- Extensions List -->
+                                <RowDefinition Height="Auto"/> <!-- Footer Actions -->
+                            </Grid.RowDefinitions>
+
+                            <!-- Header -->
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Extensions" FontSize="14" FontWeight="Bold" FontFamily="{StaticResource InterFont}" Foreground="#F5F5F7"/>
+                                    <TextBlock Text="Manage installed browser extensions" FontSize="11" FontFamily="{StaticResource InterFont}" Foreground="#777782" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Extensions List -->
+                            <ScrollViewer Grid.Row="1" MaxHeight="300" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="ExtensionsListPanel">
+                                    <!-- Items generated in code-behind or bound to ExtensionService.Extensions -->
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- Empty state if no extensions -->
+                            <TextBlock x:Name="NoExtensionsText" Grid.Row="1" Text="No extensions installed"
+                                       FontSize="12" FontFamily="{StaticResource InterFont}" Foreground="#666672"
+                                       HorizontalAlignment="Center" Margin="0,20,0,20" Visibility="Collapsed"/>
+
+                            <!-- Footer Buttons -->
+                            <Border Grid.Row="2" BorderBrush="#22222C" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,0,0">
+                                <StackPanel>
+                                    <Button x:Name="InstallExtensionFileBtn" Content="+ Install from File (.crx / folder)"
+                                            Background="#181820" Foreground="#EEEEF2" BorderBrush="#2A2A38" BorderThickness="1"
+                                            FontSize="12" FontWeight="Medium" FontFamily="{StaticResource InterFont}"
+                                            Padding="10,6" Cursor="Hand" Margin="0,0,0,6" Click="InstallExtensionFileBtn_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+
+                                    <Button x:Name="OpenWebStoreBtn" Content="Open Chrome Web Store"
+                                            Background="Transparent" Foreground="#888898" BorderThickness="0"
+                                            FontSize="11.5" FontFamily="{StaticResource InterFont}"
+                                            Cursor="Hand" Click="OpenWebStoreBtn_Click">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="BtnBg" Background="Transparent" CornerRadius="6" Padding="6,4">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="BtnBg" Property="Background" Value="#1AFFFFFF"/>
+                                                        <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Popup>
+
+                <!-- Native Extension Action Popup Host -->
+                <Popup x:Name="ExtensionActionPopupHost"
+                       StaysOpen="False"
+                       AllowsTransparency="True"
+                       PopupAnimation="Fade"
+                       Placement="Bottom">
+                    <Border Background="#141418" BorderBrush="#2A2A36" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.65" Color="Black"/>
+                        </Border.Effect>
+                        <Grid x:Name="ExtensionPopupGrid" Width="360" Height="450">
+                            <wv2:WebView2 x:Name="ExtensionPopupWebView"/>
+                        </Grid>
+                    </Border>
+                </Popup>
+
                 <!-- Menu Toggle Button -->
                 <ToggleButton x:Name="MenuBtn" Content="⋯" FontSize="16" Foreground="#777777"
                               Width="34" Height="30" Cursor="Hand">
