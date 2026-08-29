@@ -452,6 +452,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <Grid Grid.Column="0" VerticalAlignment="Center">
@@ -516,7 +517,7 @@
                     </Button>
 
                     <!-- Toggle URL Privacy Visibility Button -->
-                    <Button Grid.Column="1" x:Name="ToggleUrlPrivacyBtn"
+                    <Button Grid.Column="2" x:Name="ToggleUrlPrivacyBtn"
                             Click="ToggleUrlPrivacyBtn_Click"
                             Width="0" Height="28"
                             Opacity="0" Visibility="Collapsed"

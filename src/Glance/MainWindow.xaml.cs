@@ -11,6 +11,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Glance.Models;
 using Glance.Services;
+using Glance.Helpers;
 
 namespace Glance;
 
@@ -3078,22 +3079,43 @@ public partial class MainWindow : Window
 
         if (uri.EndsWith(".crx", StringComparison.OrdinalIgnoreCase) || 
             resultFilePath.EndsWith(".crx", StringComparison.OrdinalIgnoreCase) ||
-            uri.Contains("service/update2/crx"))
+            uri.Contains("service/update2/crx") ||
+            uri.Contains("clients2.google.com/service/update2/crx"))
         {
-            Dispatcher.Invoke(() =>
+            e.DownloadOperation.StateChanged += async (s, _) =>
             {
-                _pendingCrxFilePath = e.ResultFilePath;
-                _pendingInstallWebStoreUrl = null;
+                if (e.DownloadOperation.State == CoreWebView2DownloadState.Completed)
+                {
+                    await Dispatcher.InvokeAsync(async () =>
+                    {
+                        string tempFolder = Path.Combine(Path.GetTempPath(), "Glance_Preview_" + Guid.NewGuid().ToString("N"));
+                        try
+                        {
+                            var preview = await CrxExtractor.ExtractAndParseAsync(e.ResultFilePath, tempFolder);
+                            if (preview != null)
+                            {
+                                _pendingCrxFilePath = e.ResultFilePath;
+                                _pendingInstallWebStoreUrl = null;
 
-                TxtInstallExtTitle.Text = "Install Extension?";
-                TxtInstallExtSubtitle.Text = "Downloaded CRX package";
-                TxtInstallExtName.Text = Path.GetFileNameWithoutExtension(e.ResultFilePath);
-                TxtInstallExtDesc.Text = "The extension package will be verified, unpacked, and enabled in Glance.";
-                InstallExtProgressBar.Visibility = Visibility.Collapsed;
-                BtnInstallExtProceed.IsEnabled = true;
+                                TxtInstallExtTitle.Text = "Add Extension to Glance?";
+                                TxtInstallExtSubtitle.Text = $"Version {preview.Version}";
+                                TxtInstallExtName.Text = preview.Name;
+                                TxtInstallExtDesc.Text = !string.IsNullOrEmpty(preview.Description) 
+                                    ? preview.Description 
+                                    : "It can read and change data on the websites you visit.";
+                                InstallExtProgressBar.Visibility = Visibility.Collapsed;
+                                BtnInstallExtProceed.IsEnabled = true;
 
-                ShowModal(ExtensionInstallModal);
-            });
+                                ShowModal(ExtensionInstallModal);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"[DownloadStarting] Preview error: {ex.Message}");
+                        }
+                    });
+                }
+            };
         }
     }
 
@@ -3332,10 +3354,19 @@ public partial class MainWindow : Window
         _pendingInstallWebStoreUrl = currentUrl;
         _pendingCrxFilePath = null;
 
-        string pageTitle = _activeTab?.Title ?? "Chrome Web Store Extension";
-        if (pageTitle.Contains(" - Chrome Web Store", StringComparison.OrdinalIgnoreCase))
+        string pageTitle = _activeTab?.Title ?? "Chrome Extension";
+        string[] suffixes = [" - Chrome Web Store", " - Интернет-магазин Chrome", " - Chrome Интернет-магазини"];
+        foreach (var suf in suffixes)
         {
-            pageTitle = pageTitle.Replace(" - Chrome Web Store", "").Trim();
+            if (pageTitle.Contains(suf, StringComparison.OrdinalIgnoreCase))
+            {
+                pageTitle = pageTitle.Replace(suf, "", StringComparison.OrdinalIgnoreCase).Trim();
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(pageTitle) || pageTitle == "New Tab" || pageTitle.StartsWith("http"))
+        {
+            pageTitle = "Chrome Extension";
         }
 
         TxtInstallExtTitle.Text = "Add Extension to Glance?";
