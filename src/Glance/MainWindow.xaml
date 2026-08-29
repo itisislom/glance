@@ -490,6 +490,31 @@
                                    IsHitTestVisible="False"/>
                     </Grid>
 
+                    <!-- Web Store Extension Install Quick Action Button -->
+                    <Button Grid.Column="1" x:Name="InstallWebStoreBarBtn"
+                            Content="⚡ Add to Glance"
+                            Click="InstallWebStoreBarBtn_Click"
+                            Background="#FFFFFF" Foreground="#000000"
+                            FontSize="11.5" FontWeight="SemiBold"
+                            FontFamily="{StaticResource InterFont}"
+                            Padding="10,4" Margin="0,0,6,0"
+                            Cursor="Hand"
+                            VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="BtnBg" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="BtnBg" Property="Background" Value="#E4E4E7"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
                     <!-- Toggle URL Privacy Visibility Button -->
                     <Button Grid.Column="1" x:Name="ToggleUrlPrivacyBtn"
                             Click="ToggleUrlPrivacyBtn_Click"
@@ -1015,6 +1040,38 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="BtnCloseGlanceCancel" Content="Cancel" Click="CloseConfirm_Cancel_Click" Style="{StaticResource ModalBtn}" Margin="0,0,12,0" MinWidth="96" Padding="16,8"/>
                         <Button x:Name="BtnCloseGlanceExit" Content="Exit" Click="CloseConfirm_Exit_Click" Style="{StaticResource ModalBtnPrimary}" MinWidth="96" Padding="16,8"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Extension Installation Confirmation Modal -->
+            <Border x:Name="ExtensionInstallModal" Background="#141418" BorderBrush="#2A2A38" BorderThickness="1" CornerRadius="16" MaxWidth="440" Margin="16" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="28,24" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="150">
+                <Border.RenderTransform>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Width="42" Height="42" Background="#20202C" BorderBrush="#353545" BorderThickness="1" CornerRadius="10" Margin="0,0,14,0">
+                            <Path Data="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5s-1.12-2.5-2.5-2.5z"
+                                  Fill="#FFFFFF" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtInstallExtTitle" Text="Add Extension to Glance?" FontSize="16" FontWeight="Bold" FontFamily="{StaticResource InterFont}" Foreground="#FFFFFF"/>
+                            <TextBlock x:Name="TxtInstallExtSubtitle" Text="from Chrome Web Store" FontSize="12" FontFamily="{StaticResource InterFont}" Foreground="#888898" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Background="#101016" BorderBrush="#22222E" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtInstallExtName" Text="Extension Name" FontSize="13.5" FontWeight="SemiBold" FontFamily="{StaticResource InterFont}" Foreground="#EEEEF6"/>
+                            <TextBlock x:Name="TxtInstallExtDesc" Text="It can read and change your data on the websites you visit." FontSize="11.5" FontFamily="{StaticResource InterFont}" Foreground="#777788" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="16"/>
+                            <ProgressBar x:Name="InstallExtProgressBar" Height="4" Margin="0,10,0,0" IsIndeterminate="True" Visibility="Collapsed" Background="#181822" Foreground="#FFFFFF"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="BtnInstallExtCancel" Content="Cancel" Click="InstallExtCancel_Click" Style="{StaticResource ModalBtn}" Margin="0,0,10,0" MinWidth="90" Padding="14,8"/>
+                        <Button x:Name="BtnInstallExtProceed" Content="Add Extension" Click="InstallExtProceed_Click" Style="{StaticResource ModalBtnPrimary}" MinWidth="110" Padding="16,8"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

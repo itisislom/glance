@@ -79,29 +79,34 @@ public class ExtensionService
             System.Diagnostics.Debug.WriteLine($"[ExtensionService] GetBrowserExtensionsAsync error: {ex.Message}");
         }
 
-        // Parse metadata for all loaded native extensions
+        // Parse metadata for user-installed extensions (exclude internal Edge components)
         foreach (var kvp in _nativeExtensions)
         {
             var native = kvp.Value;
-            var model = await CrxExtractor.ParseFromDirectoryAsync(native.Id) ??
-                        await CrxExtractor.ParseFromDirectoryAsync(Path.Combine(ExtensionsBaseDirectory, native.Id));
-
-            if (model == null)
+            if (IsInternalSystemExtension(native))
             {
-                // Fallback basic model
-                model = new ExtensionModel
-                {
-                    Id = native.Id,
-                    Name = native.Name,
-                    IsEnabled = native.IsEnabled,
-                    InstallDirectory = Path.Combine(ExtensionsBaseDirectory, native.Id)
-                };
-            }
-            else
-            {
-                model.IsEnabled = native.IsEnabled;
+                continue;
             }
 
+            string expectedDir = Path.Combine(ExtensionsBaseDirectory, native.Id);
+            var model = await CrxExtractor.ParseFromDirectoryAsync(expectedDir) ??
+                        await CrxExtractor.ParseFromDirectoryAsync(native.Id);
+
+            // Only display user-installed extensions (that have a valid directory in Glance extensions or savedDirs)
+            if (model == null && !savedDirs.Any(d => d.Contains(native.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            model ??= new ExtensionModel
+            {
+                Id = native.Id,
+                Name = native.Name,
+                IsEnabled = native.IsEnabled,
+                InstallDirectory = expectedDir
+            };
+
+            model.IsEnabled = native.IsEnabled;
             model.IsPinned = pinnedIds.Contains(model.Id);
 
             Extensions.Add(model);
@@ -113,6 +118,18 @@ public class ExtensionService
 
         SaveCurrentDirectories();
         ExtensionsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool IsInternalSystemExtension(CoreWebView2BrowserExtension ext)
+    {
+        if (string.IsNullOrWhiteSpace(ext.Name)) return true;
+        string name = ext.Name.ToLowerInvariant();
+        return name.Contains("microsoft") || 
+               name.Contains("pdf viewer") || 
+               name.Contains("edge") || 
+               name.StartsWith("chromium ") ||
+               ext.Id.StartsWith("pkedc", StringComparison.OrdinalIgnoreCase) ||
+               ext.Id.StartsWith("mhjfb", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

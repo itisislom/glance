@@ -882,6 +882,10 @@ public partial class MainWindow : Window
         AnimateNavButton(ForwardBtn, canGoForward, 34);
         AnimateNavButton(ReloadBtn, !isHome, 34);
         AnimateNavButton(ToggleUrlPrivacyBtn, !isHome, 28);
+
+        string activeUrl = _activeTab?.Url ?? "";
+        string? extId = ExtensionService.ExtractWebStoreExtensionId(activeUrl);
+        InstallWebStoreBarBtn.Visibility = !string.IsNullOrEmpty(extId) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -3076,19 +3080,19 @@ public partial class MainWindow : Window
             resultFilePath.EndsWith(".crx", StringComparison.OrdinalIgnoreCase) ||
             uri.Contains("service/update2/crx"))
         {
-            Dispatcher.Invoke(async () =>
+            Dispatcher.Invoke(() =>
             {
-                var res = MessageBox.Show("Do you want to install this browser extension in Glance?", "Install Extension", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (res == MessageBoxResult.Yes)
-                {
-                    e.DownloadOperation.StateChanged += async (s, _) =>
-                    {
-                        if (e.DownloadOperation.State == CoreWebView2DownloadState.Completed)
-                        {
-                            await _extensionService.InstallFromCrxAsync(e.ResultFilePath);
-                        }
-                    };
-                }
+                _pendingCrxFilePath = e.ResultFilePath;
+                _pendingInstallWebStoreUrl = null;
+
+                TxtInstallExtTitle.Text = "Install Extension?";
+                TxtInstallExtSubtitle.Text = "Downloaded CRX package";
+                TxtInstallExtName.Text = Path.GetFileNameWithoutExtension(e.ResultFilePath);
+                TxtInstallExtDesc.Text = "The extension package will be verified, unpacked, and enabled in Glance.";
+                InstallExtProgressBar.Visibility = Visibility.Collapsed;
+                BtnInstallExtProceed.IsEnabled = true;
+
+                ShowModal(ExtensionInstallModal);
             });
         }
     }
@@ -3314,5 +3318,79 @@ public partial class MainWindow : Window
     {
         ExtensionsPopup.IsOpen = false;
         AddNewTab("https://chromewebstore.google.com");
+    }
+
+    private string? _pendingInstallWebStoreUrl;
+    private string? _pendingCrxFilePath;
+
+    private void InstallWebStoreBarBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string currentUrl = _activeTab?.Url ?? "";
+        string? extId = ExtensionService.ExtractWebStoreExtensionId(currentUrl);
+        if (string.IsNullOrEmpty(extId)) return;
+
+        _pendingInstallWebStoreUrl = currentUrl;
+        _pendingCrxFilePath = null;
+
+        string pageTitle = _activeTab?.Title ?? "Chrome Web Store Extension";
+        if (pageTitle.Contains(" - Chrome Web Store", StringComparison.OrdinalIgnoreCase))
+        {
+            pageTitle = pageTitle.Replace(" - Chrome Web Store", "").Trim();
+        }
+
+        TxtInstallExtTitle.Text = "Add Extension to Glance?";
+        TxtInstallExtSubtitle.Text = "from Chrome Web Store";
+        TxtInstallExtName.Text = pageTitle;
+        TxtInstallExtDesc.Text = "It can read and change your data on the websites you visit.";
+        InstallExtProgressBar.Visibility = Visibility.Collapsed;
+        BtnInstallExtProceed.IsEnabled = true;
+
+        ShowModal(ExtensionInstallModal);
+    }
+
+    private async void InstallExtProceed_Click(object sender, RoutedEventArgs e)
+    {
+        InstallExtProgressBar.Visibility = Visibility.Visible;
+        BtnInstallExtProceed.IsEnabled = false;
+
+        try
+        {
+            ExtensionModel? installedModel = null;
+
+            if (!string.IsNullOrEmpty(_pendingInstallWebStoreUrl))
+            {
+                installedModel = await _extensionService.InstallFromWebStoreUrlAsync(_pendingInstallWebStoreUrl);
+            }
+            else if (!string.IsNullOrEmpty(_pendingCrxFilePath))
+            {
+                installedModel = await _extensionService.InstallFromCrxAsync(_pendingCrxFilePath);
+            }
+
+            HideModal(ExtensionInstallModal);
+
+            if (installedModel != null)
+            {
+                ShowToast($"Added '{installedModel.Name}' to Glance!");
+            }
+        }
+        catch (Exception ex)
+        {
+            HideModal(ExtensionInstallModal);
+            MessageBox.Show($"Installation failed: {ex.Message}", "Glance Extensions", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _pendingInstallWebStoreUrl = null;
+            _pendingCrxFilePath = null;
+            InstallExtProgressBar.Visibility = Visibility.Collapsed;
+            BtnInstallExtProceed.IsEnabled = true;
+        }
+    }
+
+    private void InstallExtCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _pendingInstallWebStoreUrl = null;
+        _pendingCrxFilePath = null;
+        HideModal(ExtensionInstallModal);
     }
 }
