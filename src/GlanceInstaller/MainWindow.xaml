@@ -8,6 +8,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="NoResize"
+        Icon="Resources/icon.png"
         FontFamily="{StaticResource InterFont}">
 
     <Window.Resources>
