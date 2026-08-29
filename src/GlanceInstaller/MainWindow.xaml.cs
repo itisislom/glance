@@ -153,6 +153,11 @@ By checking the box below and clicking Continue, you acknowledge that you have r
         try
         {
             UpdateProgress(10, "Preparing installation environment...");
+            
+            // Terminate lingering instances of Glance or DPI bypass to avoid file lock conflicts
+            KillProcessByName("Glance");
+            KillProcessByName("ciadpi");
+            KillProcessByName("msedgewebview2");
             await Task.Delay(400);
 
             // Ensure destination directory
@@ -162,7 +167,7 @@ By checking the box below and clicking Continue, you acknowledge that you have r
             }
 
             UpdateProgress(25, "Extracting Glance Browser binaries & assets...");
-            await Task.Delay(300);
+            await Task.Delay(200);
 
             // Extract embedded payload.zip
             var assembly = Assembly.GetExecutingAssembly();
@@ -189,18 +194,18 @@ By checking the box below and clicking Continue, you acknowledge that you have r
                             Directory.CreateDirectory(dir);
                         }
 
-                        entry.ExtractToFile(destinationPath, overwrite: true);
+                        SafeExtractEntry(entry, destinationPath);
                         extracted++;
 
                         int pct = 25 + (int)(extracted * 45.0 / Math.Max(1, totalEntries));
                         UpdateProgress(pct, $"Extracting: {entry.Name}...");
-                        await Task.Delay(10);
+                        await Task.Delay(5);
                     }
                 }
             }
 
             UpdateProgress(75, "Setting up application shortcuts...");
-            await Task.Delay(300);
+            await Task.Delay(200);
 
             string exePath = Path.Combine(targetDir, "Glance.exe");
 
@@ -230,8 +235,76 @@ By checking the box below and clicking Continue, you acknowledge that you have r
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Installation encountered an error: {ex.Message}", "Glance Setup", MessageBoxButton.OK, MessageBoxImage.Warning);
+            InstallStatusText.Text = $"Error: {ex.Message}";
+            InstallStatusText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
         }
+    }
+
+    private static void SafeExtractEntry(ZipArchiveEntry entry, string destinationPath)
+    {
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                if (File.Exists(destinationPath))
+                {
+                    try
+                    {
+                        File.SetAttributes(destinationPath, FileAttributes.Normal);
+                        File.Delete(destinationPath);
+                    }
+                    catch { }
+                }
+
+                entry.ExtractToFile(destinationPath, overwrite: true);
+                return;
+            }
+            catch (IOException)
+            {
+                KillProcessByName("Glance");
+                KillProcessByName("ciadpi");
+                KillProcessByName("msedgewebview2");
+                System.Threading.Thread.Sleep(300);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                KillProcessByName("Glance");
+                KillProcessByName("ciadpi");
+                KillProcessByName("msedgewebview2");
+                System.Threading.Thread.Sleep(300);
+            }
+        }
+
+        try
+        {
+            entry.ExtractToFile(destinationPath, overwrite: true);
+        }
+        catch
+        {
+            string backupPath = destinationPath + ".old_" + Guid.NewGuid().ToString("N")[..6];
+            if (File.Exists(destinationPath))
+            {
+                try { File.Move(destinationPath, backupPath); } catch { }
+            }
+            entry.ExtractToFile(destinationPath, overwrite: true);
+        }
+    }
+
+    private static void KillProcessByName(string processName)
+    {
+        try
+        {
+            foreach (var proc in Process.GetProcessesByName(processName))
+            {
+                try
+                {
+                    proc.Kill();
+                    proc.WaitForExit(800);
+                }
+                catch { }
+            }
+        }
+        catch { }
     }
 
     private void UpdateProgress(int percentage, string status)
